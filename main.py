@@ -49,30 +49,25 @@ def apply(b,m,sd):
  if abs(p)==1 and m[-1]//4==(7 if sd>0 else 0):p=sd*2
  nb[m[-1]]=p
  return nb,cap
+MB=[];KB=[]
+for i,(r,f) in enumerate(RC):
+ MB.append(100+r*8+(6 if f in(3,4) else 3 if f in(2,5) else 0)+(9 if r==0 else 0)+(18 if r==6 else 0))
+ KB.append(190+int(14-3*abs(r-3.5)-3*abs(f-3.5)))
+TB=[[-KB[31-i] for i in range(32)],[-MB[31-i] for i in range(32)],None,MB,KB]
 def ev(b):
  s=0;nb=0;nw=0
  for i,p in enumerate(b):
-  if not p:continue
-  r,f=RC[i]
-  if abs(p)==2:
-   v=175+int(14-3*abs(r-3.5)-3*abs(f-3.5))
-  else:
-   rr=r if p>0 else 7-r
-   v=100+rr*7+(6 if f in(3,4) else 3 if f in(2,5) else 0)+(9 if rr==0 else 0)+(14 if rr==6 else 0)
-  if p>0:s+=v;nb+=1
-  else:s-=v;nw+=1
- d=nb-nw
- if nb and nw:s+=d*(24-nb-nw)*2
+  if p:
+   s+=TB[p+2][i]
+   if p>0:nb+=1
+   else:nw+=1
+ if nb and nw:s+=(nb-nw)*(24-nb-nw)*3
  return s
 TT={};ND=[0];LIM=7000
 class Abort(Exception):pass
 def key(b,sd):return(bytes((x+2) for x in b),sd)
 def mscore(b,m,sd):
- s=0
- for x,y in zip(m,m[1:]):
-  if abs(RC[y][0]-RC[x][0])==2:
-   mid=IX[((RC[x][0]+RC[y][0])//2,(RC[x][1]+RC[y][1])//2)]
-   s+=300 if abs(b[mid])==2 else 200
+ s=(len(m)-1)*200
  if abs(b[m[0]])==1 and m[-1]//4==(7 if sd>0 else 0):s+=90
  return s
 def search(b,sd,dep,a,be,ply,nc):
@@ -101,20 +96,23 @@ def search(b,sd,dep,a,be,ply,nc):
  if dep>0:TT[k]=(dep,best,0 if oa<best<be else 1 if best>oa else 2)
  return best
 def choose(b,sd,nc):
+ global LIM
  mv,cap=gen(b,sd)
  if len(mv)==1:return mv[0]
+ npieces=sum(1 for x in b if x)
+ LIM=9000 if npieces>12 else 16000 if npieces>8 else 30000
  TT.clear();best=mv[0]
- for dep in range(1,20):
+ mv.sort(key=lambda m:-mscore(b,m,sd))
+ for dep in range(1,24):
   ND[0]=0;bm=best;bv=-10**9;a=-10**9
   try:
-   mv.sort(key=lambda m:-mscore(b,m,sd))
    for m in mv:
     nb,c2=apply(b,m,sd)
     v=-search(nb,-sd,dep-1,-10**9,-a,1,0 if c2 else nc+1)
     if v>bv:bv=v;bm=m
     if v>a:a=v
   except Abort:break
-  best=bm
+  best=bm;mv.remove(bm);mv.insert(0,bm)
   if bv>90000:break
  return best
 def post(p,body):
